@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سهرة رمضان التفاعلية</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+
+body{
+    margin:0;
+    font-family:'Cairo', sans-serif;
+    background:
+        linear-gradient(180deg, rgba(28,107,74,0.88), rgba(15,78,55,0.88)),
+        url("ramadan-bg.jpg");
+    background-size:cover;
+    background-position:center;
+    background-attachment:fixed;
+}
+.overlay{
+    background: transparent;
+    min-height:100vh;
+    padding:20px;
+    text-align:center;
+    color:white;
+}
+
+.card{
+    background:#F4F1E8;
+    color:#1E2D3F;
+    padding:25px;
+    border-radius:20px;
+    max-width:700px;
+    margin:40px auto;
+    box-shadow:0 15px 35px rgba(0,0,0,0.3);
+}
+
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:10px;
+    margin:5px;
+    cursor:pointer;
+    font-size:16px;
+    background:#1E2D3F;
+    color:white;
+    transition:0.3s;
+}
+
+button:hover{
+    background:#C2A74E;
+    color:#1E2D3F;
+}
+
+input, select{
+    padding:8px;
+    margin:5px;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+.team-box{
+    display:inline-block;
+    margin:10px;
+    padding:10px;
+}
+
+.score{
+    font-size:22px;
+    font-weight:bold;
+}
+
+#timer{
+    width:90px;
+    height:90px;
+    border-radius:50%;
+    background:#1E2D3F;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:28px;
+    margin:15px auto;
+    border:4px solid #C2A74E;
+}
+
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<div id="startPage" class="card">
+    <h1>🌙 سهرة رمضان التفاعلية</h1>
+    <p>فعالية عائلية بنظام ممتع  </p>
+
+    <label>عدد الفرق:</label>
+    <select id="teamCount" onchange="generateInputs()">
+        <option value="2">2 فرق</option>
+        <option value="3">3 فرق</option>
+        <option value="4">4 فرق</option>
+    </select>
+
+    <div id="teamInputs"></div>
+
+    <button onclick="startGame()">ابدأ السهرة</button>
+</div>
+
+<div id="gamePage" class="hidden">
+<div id="teamsContainer"></div>
+
+<div id="timer">30</div>
+
+<div class="card">
+    <div id="questionBox">اضغط سؤال جديد لبدء الجولة</div>
+    <div id="answerBox" style="display:none; margin-top:10px; font-weight:bold;"></div>
+</div>
+
+<div id="teamButtons"></div>
+
+<button onclick="newQuestion()">سؤال جديد</button>
+<button onclick="toggleTimer()">إيقاف / تشغيل المؤقت</button>
+<button onclick="showAnswer()">إظهار الإجابة</button>
+<button onclick="goHome()">العودة للرئيسية</button>
+
+</div>
+</div>
+
+<script>
+
+let teams=[];
+let scores=[];
+let currentAnswer="";
+let currentPoints=0;
+let timerInterval;
+let timeLeft=30;
+let usedQuestions=[];
+let timerRunning=false;
+const winningScore=120;
+
+const questions=[
+
+/* 🟢 سهل */
+{q:"ما السورة التي لا تبدأ بالبسملة؟",a:"التوبة",level:"سهل"},
+{q:"كم عدد أبواب الجنة؟",a:"8",level:"سهل"},
+{q:"من هو مؤلف كتاب مقدمة ابن خلدون؟",a:"ابن خلدون",level:"سهل"},
+{q:"ما العنصر الذي رمزه Na؟",a:"الصوديوم",level:"سهل"},
+{q:"كم عدد كواكب المجموعة الشمسية؟",a:"8",level:"سهل"},
+{q:"ما هي عاصمة كندا؟",a:"أوتاوا",level:"سهل"},
+{q:"ما السورة التي تُسمى قلب القرآن؟",a:"يس",level:"سهل"},
+{q:"في أي سنة فُرض الصيام؟",a:"السنة الثانية للهجرة",level:"سهل"},
+{q:"كم عدد أركان الإيمان؟",a:"6",level:"سهل"},
+{q:"من هو الصحابي الملقب بالفاروق؟",a:"عمر بن الخطاب",level:"سهل"},
+{q:"كم عدد أجزاء القرآن الكريم؟",a:"30",level:"سهل"},
+{q:"ما اسم أول مسجد بُني في الإسلام؟",a:"مسجد قباء",level:"سهل"},
+{q:"ما عاصمة إندونيسيا؟",a:"جاكرتا",level:"سهل"},
+{q:"ما اسم أكبر محيط في العالم؟",a:"المحيط الهادئ",level:"سهل"},
+{q:"كم عدد سور القرآن الكريم؟",a:"114",level:"سهل"},
+{q:"من هو مؤسس الدولة الأموية؟",a:"معاوية بن أبي سفيان",level:"سهل"},
+{q:"ما الكوكب المعروف بالكوكب الأحمر؟",a:"المريخ",level:"سهل"},
+{q:"ما اسم أطول نهر في أفريقيا؟",a:"النيل",level:"سهل"},
+
+/* 🔴 صعب */
+{q:"ما السورة التي ذُكر فيها بسم الله الرحمن الرحيم مرتين؟",a:"النمل",level:"صعب"},
+{q:"كم عدد مرات ذكر كلمة شهر في القرآن؟",a:"12",level:"صعب"},
+{q:"ما اسم زوجة فرعون؟",a:"آسيا بنت مزاحم",level:"صعب"},
+{q:"ما أول جامعة في العالم الإسلامي؟",a:"جامعة القرويين",level:"صعب"},
+{q:"من هو العالم الذي أسس علم الجبر؟",a:"الخوارزمي",level:"صعب"},
+{q:"ما أطول آية في القرآن؟",a:"آية الدين (البقرة 282)",level:"صعب"},
+{q:"ما عدد السجدات في القرآن؟",a:"15",level:"صعب"},
+{q:"من الصحابي الذي اهتز لموته عرش الرحمن؟",a:"سعد بن معاذ",level:"صعب"},
+{q:"ما اسم أول معركة بحرية في الإسلام؟",a:"ذات الصواري",level:"صعب"},
+{q:"ما السورة التي ختمت باسم نبيين؟",a:"الأعلى",level:"صعب"},
+{q:"من الصحابي الذي جمع القرآن أول مرة؟",a:"زيد بن ثابت",level:"صعب"},
+{q:"كم عدد الملائكة الذين شاركوا في بدر؟",a:"ألف",level:"صعب"},
+{q:"ما أول عاصمة للدولة العباسية؟",a:"الكوفة",level:"صعب"},
+{q:"ما العنصر الكيميائي الذي رمزه Au؟",a:"الذهب",level:"صعب"},
+{q:"من العالم الذي وضع قوانين الحركة الثلاثة؟",a:"إسحاق نيوتن",level:"صعب"},
+{q:"ما أطول سلسلة جبال في العالم؟",a:"الأنديز",level:"صعب"},
+{q:"ما السورة التي بدأت بالحروف المقطعة كهيعص؟",a:"مريم",level:"صعب"},
+
+/* 🎲 مفاجآت */
+{q:"كم عدد سنوات الدعوة في مكة؟",a:"13",level:"مفاجأة"},
+{q:"اذكر ثلاث سور تبدأ بـ قل",a:"الإخلاص – الفلق – الناس – الكافرون",level:"مفاجأة"},
+{q:"شيء يمشي بلا قدمين ويبكي بلا عينين؟",a:"السحاب",level:"مفاجأة"},
+{q:"ما اسم أم موسى في القرآن؟",a:"لم يذكر اسمها صراحة",level:"مفاجأة"},
+{q:"اذكر أربعة من الخلفاء الراشدين",a:"أبو بكر – عمر – عثمان – علي",level:"مفاجأة"},
+{q:"ما هو الشيء الذي إذا أخذت منه كبر؟",a:"الحفرة",level:"مفاجأة"},
+{q:"كم مرة ورد اسم رمضان في القرآن؟",a:"مرة واحدة",level:"مفاجأة"},
+{q:"اذكر ثلاث عواصم عربية تبدأ بحرف الراء",a:"الرياض – الرباط – رام الله",level:"مفاجأة"},
+{q:"شيء له رقبة وليس له رأس؟",a:"الزجاجة",level:"مفاجأة"},
+{q:"اذكر خمس سور تبدأ بالحروف المقطعة",a:"البقرة – آل عمران – الأعراف – يونس – هود",level:"مفاجأة"},
+/* ➕ إضافات جديدة */
+
+{q:"ما اسم الصحابي الذي نام في فراش النبي ليلة الهجرة؟",a:"علي بن أبي طالب",level:"سهل"},
+{q:"ما الدولة التي يوجد فيها نهر الأمازون؟",a:"البرازيل",level:"سهل"},
+{q:"من هو أول نبي أُرسل إلى قومه؟",a:"نوح عليه السلام",level:"صعب"},
+{q:"كم عدد عظام جسم الإنسان البالغ؟",a:"206",level:"صعب"},
+{q:"ما السورة التي سُمّيت باسم امرأة؟",a:"مريم",level:"مفاجأة"},
+];
+
+function generateInputs(){
+    let count=document.getElementById("teamCount").value;
+    let container=document.getElementById("teamInputs");
+    container.innerHTML="";
+    for(let i=1;i<=count;i++){
+        container.innerHTML+=`<div><input placeholder="اسم الفريق ${i}" id="team${i}"></div>`;
+    }
+}
+generateInputs();
+
+function startGame(){
+    let count=document.getElementById("teamCount").value;
+    teams=[];
+    scores=[];
+    usedQuestions=[];
+    clearInterval(timerInterval);
+
+    for(let i=1;i<=count;i++){
+        let name=document.getElementById("team"+i).value || "فريق "+i;
+        teams.push(name);
+        scores.push(0);
+    }
+
+    document.getElementById("startPage").classList.add("hidden");
+    document.getElementById("gamePage").classList.remove("hidden");
+    renderTeams();
+    renderTeamButtons();
+}
+
+function renderTeams(){
+    let container=document.getElementById("teamsContainer");
+    container.innerHTML="";
+    teams.forEach((team,index)=>{
+        container.innerHTML+=`
+        <div class="team-box">
+            ${team}
+            <div class="score" id="score${index}">0</div>
+        </div>`;
+    });
+}
+
+function renderTeamButtons(){
+    let container=document.getElementById("teamButtons");
+    container.innerHTML="<p>اختر الفريق الفائز:</p>";
+    teams.forEach((team,index)=>{
+        container.innerHTML+=
+        `<button onclick="addPoints(${index})">${team}</button>`;
+    });
+}
+
+function newQuestion(){
+    if(usedQuestions.length===questions.length){
+        alert("انتهت جميع الأسئلة");
+        return;
+    }
+
+    let random;
+    do{
+        random=Math.floor(Math.random()*questions.length);
+    }while(usedQuestions.includes(random));
+
+    usedQuestions.push(random);
+
+    document.getElementById("questionBox").innerText=questions[random].q;
+    document.getElementById("answerBox").style.display="none";
+    currentAnswer=questions[random].a;
+
+    const pointsArray=[10,20,30];
+    currentPoints=pointsArray[Math.floor(Math.random()*pointsArray.length)];
+
+    startTimer();
+}
+
+function showAnswer(){
+    let box=document.getElementById("answerBox");
+    box.style.display="block";
+    box.innerText="الإجابة: "+currentAnswer+" | النقاط: "+currentPoints;
+}
+
+function addPoints(index){
+    scores[index]+=currentPoints;
+    document.getElementById("score"+index).innerText=scores[index];
+
+    if(scores[index]>=winningScore){
+        alert("🎉 الفائز هو "+teams[index]+"!");
+        goHome();
+    }
+}
+
+function startTimer(){
+    clearInterval(timerInterval);
+    timeLeft=30;
+    timerRunning=true;
+    document.getElementById("timer").innerText=timeLeft;
+
+    timerInterval=setInterval(()=>{
+        timeLeft--;
+        document.getElementById("timer").innerText=timeLeft;
+
+        if(timeLeft<=0){
+            clearInterval(timerInterval);
+            timerRunning=false;
+            showAnswer();
+        }
+    },1000);
+}
+
+function toggleTimer(){
+    if(timerRunning){
+        clearInterval(timerInterval);
+        timerRunning=false;
+    }else{
+        startTimer();
+    }
+}
+
+function goHome(){
+    clearInterval(timerInterval);
+    document.getElementById("gamePage").classList.add("hidden");
+    document.getElementById("startPage").classList.remove("hidden");
+}
+
+</script>
+
+</body>
+</html>
